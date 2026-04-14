@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escala Posto de Gasolina</title>
+<style>
+body { font-family: Arial; background:#f4f4f4; margin:0; padding:8px; }
+h1 { text-align:center; font-size:18px; margin:5px 0; }
+
+.container { max-width:1000px; margin:auto; }
+
+.config { background:white; padding:8px; border-radius:8px; margin-bottom:8px; }
+
+label { font-size:12px; margin-top:4px; display:block; }
+input, select, button {
+  width:100%;
+  padding:6px;
+  margin-top:3px;
+  border-radius:6px;
+  border:1px solid #ccc;
+  font-size:12px;
+}
+
+button {
+  background:#007bff;
+  color:white;
+  border:none;
+}
+
+button:hover { background:#0056b3; }
+
+.table-container { overflow-x:auto; }
+
+table {
+  width:100%;
+  border-collapse:collapse;
+  background:white;
+  min-width:700px;
+}
+
+th, td {
+  border:1px solid #ccc;
+  padding:6px;
+  text-align:center;
+  font-size:11px;
+}
+
+th { background:#333; color:white; }
+
+.folga { background:#ffcccc; font-weight:bold; }
+.manha { background:#d0e7ff; }
+.tarde { background:#ffe4b3; }
+.noite { background:#d9d9d9; }
+.extra { background:#c6ffd1; }
+
+hr { margin:5px 0; }
+
+/* impressão */
+@media print {
+  body { background:white; }
+  button, .config { display:none; }
+  table { font-size:10px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>Escala Posto</h1>
+
+<div class="config">
+<input type="number" id="qtd" value="3" min="1" placeholder="Qtd funcionários">
+<button onclick="gerarCampos()">Definir</button>
+<button onclick="gerarEscala()">Gerar</button>
+<button onclick="gerarPDF()">Gerar PDF</button>
+</div>
+
+<div id="funcionarios" class="config"></div>
+
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Nome</th>
+<th>Turno</th>
+<th>Seg</th>
+<th>Ter</th>
+<th>Qua</th>
+<th>Qui</th>
+<th>Sex</th>
+<th>Sab</th>
+<th>Dom</th>
+</tr>
+</thead>
+<tbody id="tabela"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+const dias = ["Seg","Ter","Qua","Qui","Sex","Sab","Dom"];
+
+const horarios = {
+  Manhã: "05:45 às 14:00",
+  Tarde: "13:45 às 22:00",
+  Noite: "22:00 às 05:45"
+};
+
+function gerarCampos() {
+  const qtd = parseInt(document.getElementById("qtd").value);
+  const div = document.getElementById("funcionarios");
+  div.innerHTML = "";
+
+  for (let i = 0; i < qtd; i++) {
+    div.innerHTML += `
+      <input type='text' id='nome${i}' placeholder='Nome'>
+      <select id='turno${i}'>
+        <option value='Manhã'>Manhã</option>
+        <option value='Tarde'>Tarde</option>
+        <option value='Noite'>Noite</option>
+      </select>
+      <select id='folga${i}'>
+        ${dias.map((d, idx) => `<option value='${idx}'>Folga: ${d}</option>`).join('')}
+      </select>
+    `;
+  }
+}
+
+function editarCelula(td) {
+  let opcao = prompt("1-Extra | 2-Horário | 3-Folga | 4-Limpar");
+
+  if (opcao == "1") {
+    let texto = prompt("Hora extra");
+    if (texto) {
+      td.className = "extra";
+      td.innerHTML = `Extra<br><small>${texto}</small>`;
+    }
+  }
+
+  if (opcao == "2") {
+    let novo = prompt("Novo horário");
+    if (novo) {
+      td.className = "extra";
+      td.innerHTML = `Alterado<br><small>${novo}</small>`;
+    }
+  }
+
+  if (opcao == "3") {
+    td.className = "folga";
+    td.innerHTML = "Folga";
+  }
+
+  if (opcao == "4") {
+    td.className = "";
+    td.innerHTML = "";
+  }
+}
+
+function gerarEscala() {
+  const qtd = parseInt(document.getElementById("qtd").value);
+  const tabela = document.getElementById("tabela");
+  tabela.innerHTML = "";
+
+  for (let i = 0; i < qtd; i++) {
+    const nome = document.getElementById(`nome${i}`).value || `Func ${i+1}`;
+    const turno = document.getElementById(`turno${i}`).value;
+    const folga = parseInt(document.getElementById(`folga${i}`).value);
+
+    let linha = "<tr>";
+    linha += `<td>${nome}</td>`;
+    linha += `<td>${turno}<br><small>${horarios[turno]}</small></td>`;
+
+    dias.forEach((dia, d) => {
+      if (d === folga) {
+        linha += `<td class='folga' onclick='editarCelula(this)'>Folga</td>`;
+      } else {
+        let classe = turno === "Manhã" ? "manha" : turno === "Tarde" ? "tarde" : "noite";
+        linha += `<td class='${classe}' onclick='editarCelula(this)'>${turno}</td>`;
+      }
+    });
+
+    linha += "</tr>";
+    tabela.innerHTML += linha;
+  }
+}
+
+function gerarPDF() {
+  window.print();
+}
+</script>
+
+</body>
+</html>
